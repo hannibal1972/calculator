@@ -1,0 +1,1509 @@
+<!DOCTYPE html>
+<html lang="sv">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sunkpizza — Dough Calculator</title>
+    <meta name="description" content="Sunkpizza är en svensk dough calculator för pizza. Räkna ut recept i gram, bakarprocent, total degvikt och degbollsvikt. Spara dina favoritrecept direkt i webbläsaren." />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f4d000;
+            --bg-soft: #f7dd37;
+            --ink: #0b0b0b;
+            --ink-2: #1e1e1e;
+            --muted: #5d5200;
+            --line: rgba(0, 0, 0, .14);
+            --shadow: 0 20px 60px rgba(0, 0, 0, .14);
+            --radius: 26px;
+            --max: 1320px;
+            --danger: #8f1a00;
+            --success: #0d6d2c;
+            --warn: #6f4300;
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        html {
+            scroll-behavior: smooth
+        }
+
+        body {
+            margin: 0;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at 12% 14%, rgba(255, 255, 255, .24), transparent 16%),
+                radial-gradient(circle at 88% 18%, rgba(255, 255, 255, .16), transparent 14%),
+                radial-gradient(circle at 72% 84%, rgba(0, 0, 0, .05), transparent 16%),
+                linear-gradient(180deg, var(--bg-soft), var(--bg));
+            font-family: "Inter", sans-serif;
+            line-height: 1.45;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            opacity: .07;
+            background-image:
+                linear-gradient(rgba(0, 0, 0, .7) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 0, 0, .7) 1px, transparent 1px);
+            background-size: 20px 20px;
+            mask-image: linear-gradient(180deg, rgba(0, 0, 0, .35), transparent 74%);
+        }
+
+        ::selection {
+            background: var(--ink);
+            color: var(--bg);
+        }
+
+        .wrap {
+            width: min(calc(100% - 2rem), var(--max));
+            margin-inline: auto;
+        }
+
+        .reveal {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity .75s ease, transform .75s ease;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .stagger>* {
+            opacity: 0;
+            transform: translateY(18px);
+            animation: rise .8s cubic-bezier(.2, .8, .2, 1) forwards;
+        }
+
+        .stagger>*:nth-child(1) {
+            animation-delay: .05s
+        }
+
+        .stagger>*:nth-child(2) {
+            animation-delay: .13s
+        }
+
+        .stagger>*:nth-child(3) {
+            animation-delay: .21s
+        }
+
+        .stagger>*:nth-child(4) {
+            animation-delay: .29s
+        }
+
+        .stagger>*:nth-child(5) {
+            animation-delay: .37s
+        }
+
+        @keyframes rise {
+            from {
+                opacity: 0;
+                transform: translateY(18px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            backdrop-filter: blur(14px);
+            background: rgba(244, 208, 0, .78);
+            border-bottom: 1px solid rgba(0, 0, 0, .12);
+        }
+
+        .nav {
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: .95rem;
+            color: var(--ink);
+            text-decoration: none;
+        }
+
+        .logo {
+            width: 58px;
+            height: 58px;
+            border-radius: 18px;
+            background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .06));
+            border: 1.5px solid rgba(0, 0, 0, .14);
+            box-shadow: var(--shadow);
+            display: grid;
+            place-items: center;
+            backdrop-filter: blur(10px);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .logo svg {
+            width: 40px;
+            height: 40px;
+            display: block;
+        }
+
+        .brand-text {
+            display: flex;
+            flex-direction: column;
+            line-height: 1;
+        }
+
+        .brand-text strong {
+            font-family: "Bebas Neue", cursive;
+            font-weight: 400;
+            font-size: 2rem;
+            letter-spacing: .04em;
+        }
+
+        .brand-text span {
+            font-size: .76rem;
+            text-transform: uppercase;
+            letter-spacing: .18em;
+            color: var(--muted);
+            margin-top: .2rem;
+            font-weight: 800;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: .5rem;
+            flex-wrap: wrap;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--ink);
+            font-weight: 800;
+            font-size: .92rem;
+            padding: .72rem 1rem;
+            border-radius: 999px;
+            transition: .22s ease;
+            border: 1px solid transparent;
+        }
+
+        .nav-links a:hover {
+            background: rgba(255, 255, 255, .24);
+            border-color: var(--line);
+            transform: translateY(-1px);
+        }
+
+        .hero {
+            padding: clamp(1.5rem, 3vw, 2.5rem) 0 1.25rem;
+        }
+
+        .hero-copy {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            padding: 0 0 .2rem;
+        }
+
+        h1,
+        h2,
+        h3 {
+            font-family: "Bebas Neue", cursive;
+            font-weight: 400;
+            line-height: .95;
+            letter-spacing: .02em;
+            margin: 0;
+        }
+
+        h1 {
+            font-size: clamp(3.6rem, 10vw, 7rem);
+        }
+
+        .hero-copy p {
+            max-width: 54ch;
+            margin: 0;
+            font-size: clamp(1rem, 1.4vw, 1.08rem);
+            color: var(--ink-2);
+        }
+
+        .section {
+            padding: 1rem 0 2rem;
+        }
+
+        .calculator-shell {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            align-items: start;
+        }
+
+        .panel {
+            background: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .1));
+            border: 1px solid rgba(0, 0, 0, .14);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(12px);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            padding: 1.25rem 1.25rem 0;
+        }
+
+        .panel-title {
+            font-size: clamp(2rem, 4vw, 3rem);
+        }
+
+        .panel-sub {
+            margin: .45rem 0 0;
+            color: var(--muted);
+            max-width: 60ch;
+        }
+
+        .controls,
+        .results,
+        .saved-recipes {
+            padding: 1.25rem;
+            display: grid;
+            gap: 1rem;
+        }
+
+        .control-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        .field {
+            display: grid;
+            gap: .55rem;
+        }
+
+        .field label {
+            font-weight: 800;
+            font-size: .9rem;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+        }
+
+        .field small {
+            color: var(--muted);
+            font-size: .82rem;
+        }
+
+        select,
+        input[type="number"],
+        input[type="range"],
+        input[type="text"] {
+            width: 100%;
+            appearance: none;
+            border: none;
+            outline: none;
+            color: var(--ink);
+            background: rgba(255, 255, 255, .62);
+            border: 1.5px solid rgba(0, 0, 0, .15);
+            border-radius: 16px;
+            padding: .95rem 1rem;
+            font: inherit;
+            font-weight: 700;
+            transition: .25s ease;
+        }
+
+        select:focus,
+        input[type="number"]:focus,
+        input[type="range"]:focus,
+        input[type="text"]:focus {
+            border-color: var(--ink);
+            box-shadow: 0 0 0 4px rgba(0, 0, 0, .08);
+            transform: translateY(-1px);
+        }
+
+        input[type="range"] {
+            padding: .6rem .75rem;
+            height: 54px;
+            background: rgba(255, 255, 255, .45);
+        }
+
+        .range-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            font-size: .92rem;
+            color: var(--muted);
+        }
+
+        .range-value {
+            color: var(--ink);
+            font-weight: 800;
+            font-size: 1rem;
+        }
+
+        .toggle-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: .6rem;
+        }
+
+        .seg-btn {
+            border: 1.5px solid rgba(0, 0, 0, .15);
+            background: rgba(255, 255, 255, .38);
+            color: var(--ink);
+            border-radius: 16px;
+            min-height: 54px;
+            font: inherit;
+            font-weight: 800;
+            cursor: pointer;
+            transition: .25s ease;
+        }
+
+        .seg-btn:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, .58);
+        }
+
+        .seg-btn.active {
+            background: var(--ink);
+            color: var(--bg);
+            border-color: var(--ink);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, .18);
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: .8rem;
+        }
+
+        .stat {
+            padding: 1rem;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, .34);
+            border: 1px solid rgba(0, 0, 0, .12);
+            min-height: 106px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .stat-label {
+            font-size: .8rem;
+            text-transform: uppercase;
+            letter-spacing: .12em;
+            color: var(--muted);
+            font-weight: 800;
+        }
+
+        .stat-value {
+            font-family: "Bebas Neue", cursive;
+            font-size: clamp(2rem, 5vw, 3.1rem);
+            line-height: .9;
+        }
+
+        .recipe-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: end;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .recipe-head p {
+            margin: .35rem 0 0;
+            color: var(--muted);
+        }
+
+        .button-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .7rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .55rem;
+            min-height: 54px;
+            padding: 0 1.15rem;
+            border-radius: 999px;
+            border: 1.5px solid var(--ink);
+            background: var(--ink);
+            color: var(--bg);
+            font: inherit;
+            font-weight: 800;
+            text-decoration: none;
+            cursor: pointer;
+            transition: .24s ease;
+            box-shadow: 0 14px 30px rgba(0, 0, 0, .16);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px) scale(1.01);
+            box-shadow: 0 18px 36px rgba(0, 0, 0, .22);
+        }
+
+        .btn:active {
+            transform: translateY(0) scale(.99);
+        }
+
+        .btn.secondary {
+            background: transparent;
+            color: var(--ink);
+            box-shadow: none;
+        }
+
+        .btn.secondary:hover {
+            background: rgba(255, 255, 255, .34);
+        }
+
+        .formula {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: .92rem;
+            background: rgba(255, 255, 255, .34);
+            border: 1px solid rgba(0, 0, 0, .12);
+            border-radius: 14px;
+            padding: .9rem 1rem;
+            overflow: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: rgba(255, 255, 255, .24);
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        th,
+        td {
+            padding: .9rem .85rem;
+            text-align: left;
+            border-bottom: 1px solid rgba(0, 0, 0, .1);
+            vertical-align: middle;
+        }
+
+        th {
+            font-size: .82rem;
+            text-transform: uppercase;
+            letter-spacing: .12em;
+            color: var(--muted);
+        }
+
+        tbody tr:hover {
+            background: rgba(255, 255, 255, .2);
+        }
+
+        .ingredient {
+            font-weight: 800;
+        }
+
+        .note-strip {
+            display: grid;
+            gap: .8rem;
+        }
+
+        .note {
+            border-left: 4px solid var(--ink);
+            padding: 1rem 1rem 1rem 1.1rem;
+            background: rgba(255, 255, 255, .28);
+            border-radius: 0 18px 18px 0;
+        }
+
+        .note strong {
+            display: block;
+            margin-bottom: .28rem;
+        }
+
+        .tips-list {
+            margin: 0;
+            padding-left: 1.1rem;
+            display: grid;
+            gap: .5rem;
+        }
+
+        .tips-list li {
+            color: var(--ink-2);
+        }
+
+        .tips-list li strong {
+            display: inline;
+            margin: 0;
+        }
+
+        .save-box {
+            display: grid;
+            gap: .8rem;
+            padding: 1rem;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, .28);
+            border: 1px solid rgba(0, 0, 0, .12);
+        }
+
+        .save-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: .7rem;
+        }
+
+        .saved-list {
+            display: grid;
+            gap: .7rem;
+        }
+
+        .saved-item {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: .75rem;
+            padding: 1rem;
+            border-radius: 18px;
+            background: rgba(255, 255, 255, .28);
+            border: 1px solid rgba(0, 0, 0, .12);
+            align-items: start;
+        }
+
+        .saved-item h3 {
+            font-size: 1.45rem;
+            line-height: 1;
+        }
+
+        .saved-meta {
+            color: var(--muted);
+            font-size: .88rem;
+            margin-top: .25rem;
+        }
+
+        .saved-actions {
+            display: flex;
+            gap: .5rem;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+
+        .mini-btn {
+            min-height: 40px;
+            padding: 0 .85rem;
+            border-radius: 999px;
+            border: 1.5px solid var(--ink);
+            background: var(--ink);
+            color: var(--bg);
+            font: inherit;
+            font-weight: 800;
+            cursor: pointer;
+            transition: .22s ease;
+        }
+
+        .mini-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .mini-btn.secondary {
+            background: transparent;
+            color: var(--ink);
+        }
+
+        footer {
+            padding: 2rem 0 3rem;
+            color: var(--ink-2);
+        }
+
+        .footer-box {
+            border-top: 1px solid rgba(0, 0, 0, .16);
+            padding-top: 1.2rem;
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: flex-start;
+        }
+
+        .mini {
+            font-size: .85rem;
+            color: var(--muted);
+        }
+
+        .status-good {
+            color: var(--success);
+            font-weight: 800
+        }
+
+        .status-warn {
+            color: var(--warn);
+            font-weight: 800
+        }
+
+        .status-bad {
+            color: var(--danger);
+            font-weight: 800
+        }
+
+        @media (min-width: 920px) {
+            .calculator-shell {
+                grid-template-columns: .9fr 1.1fr;
+            }
+
+            .control-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .summary {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        @media (max-width: 700px) {
+            .nav-links {
+                display: none
+            }
+
+            .toggle-row {
+                grid-template-columns: 1fr
+            }
+
+            .save-row {
+                grid-template-columns: 1fr
+            }
+
+            .saved-item {
+                grid-template-columns: 1fr
+            }
+
+            .saved-actions {
+                justify-content: flex-start
+            }
+
+            th:nth-child(3),
+            td:nth-child(3) {
+                display: none
+            }
+
+            .hero-copy {
+                align-items: flex-start
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="wrap nav">
+            <a href="#" class="brand" aria-label="Sunkpizza startsida">
+                <div class="logo" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 12C29 10 43 14 54 22L32 54C24 39 18 26 12 12Z" fill="#0b0b0b" />
+                        <path d="M17 18C28 16 38 18 46 23L31.5 44.5L17 18Z" fill="#f4d000" />
+                        <circle cx="27" cy="25" r="3.3" fill="#0b0b0b" />
+                        <circle cx="34.5" cy="30.5" r="2.8" fill="#0b0b0b" />
+                        <circle cx="29.5" cy="36.5" r="2.6" fill="#0b0b0b" />
+                        <path d="M12 12C20 12.5 28 14.5 35 18" stroke="#f4d000" stroke-width="2.2" stroke-linecap="round" />
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <strong>Sunkpizza</strong>
+                    <span>En kulinarisk motsägelse</span>
+                </div>
+            </a>
+
+            <nav class="nav-links" aria-label="Primär navigation">
+                <a href="#kalkylator">Kalkylator</a>
+                <a href="#recept">Recept</a>
+                <a href="#sparat">Sparade recept</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="wrap">
+                <div class="hero-copy stagger">
+                    <h1>Dough Calculator</h1>
+                    <p>Välj stil, justera receptet och spara dina favoriter.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="kalkylator">
+            <div class="wrap calculator-shell">
+                <article class="panel reveal" aria-labelledby="kontroller-title">
+                    <div class="panel-header">
+                        <h2 class="panel-title" id="kontroller-title">Ställ in din deg</h2>
+                    </div>
+
+                    <div class="controls">
+                        <div class="control-grid">
+                            <div class="field">
+                                <label for="style">Pizzastil</label>
+                                <select id="style" aria-describedby="style-help"></select>
+                                <small id="style-help">När du byter pizzastil återställs receptet till originalreceptet för den stilen.</small>
+                            </div>
+
+                            <div class="field">
+                                <label for="flour">Mjölsort</label>
+                                <select id="flour" aria-describedby="flour-help"></select>
+                                <small id="flour-help">Mjölvalet modifierar receptet utifrån mjölets egenskaper.</small>
+                            </div>
+
+                            <div class="field">
+                                <label for="count">Antal pizzor</label>
+                                <input id="count" type="number" min="1" max="24" step="1" value="4" />
+                            </div>
+
+                            <div class="field">
+                                <label for="diameter">Diameter per pizza (cm)</label>
+                                <input id="diameter" type="number" min="18" max="50" step="1" value="30" />
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label>Tjocklek</label>
+                            <div class="toggle-row" role="group" aria-label="Välj tjocklek">
+                                <button class="seg-btn" data-thickness="thin" type="button">Tunn</button>
+                                <button class="seg-btn active" data-thickness="medium" type="button">Medium</button>
+                                <button class="seg-btn" data-thickness="thick" type="button">Tjock</button>
+                            </div>
+                            <small>Tjockleken påverkar mängden deg per pizza.</small>
+                        </div>
+
+                        <div class="field">
+                            <label for="hydration">Hydrering</label>
+                            <div class="range-head">
+                                <span>Vatten i relation till mjöl.</span>
+                                <span class="range-value" id="hydrationValue">63%</span>
+                            </div>
+                            <input id="hydration" type="range" min="50" max="80" step="0.5" value="63" />
+                        </div>
+
+                        <div class="field">
+                            <label for="fermentation">Jäsningstid (timmar)</label>
+                            <input id="fermentation" type="number" min="4" max="96" step="1" value="24" />
+                            <small>Jästmängden anpassas grovt efter jäsningstiden.</small>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="panel reveal" id="recept" aria-labelledby="recept-title">
+                    <div class="panel-header">
+                        <div class="recipe-head">
+                            <div>
+                                <h2 class="panel-title" id="recept-title">Ditt recept</h2>
+                                <p id="recipeSummary">Receptet uppdateras automatiskt när du ändrar inställningar.</p>
+                            </div>
+                            <div class="button-row">
+                                <button class="btn secondary" id="resetBtn" type="button">Återställ recept</button>
+                                <button class="btn" id="copyBtn" type="button">Kopiera recept</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="results">
+                        <section class="summary" aria-label="Sammanfattning">
+                            <div class="stat">
+                                <div class="stat-label">Degboll</div>
+                                <div class="stat-value" id="ballWeight">0 g</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-label">Total degvikt</div>
+                                <div class="stat-value" id="totalDough">0 g</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-label">Hydrering</div>
+                                <div class="stat-value" id="hydrationStat">0%</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-label">Mjölmängd</div>
+                                <div class="stat-value" id="flourTotal">0 g</div>
+                            </div>
+                        </section>
+
+                        <div class="formula" id="formulaBox" aria-live="polite"></div>
+
+                        <div style="overflow:auto;">
+                            <table aria-describedby="recipeSummary">
+                                <thead>
+                                    <tr>
+                                        <th>Ingrediens</th>
+                                        <th>Gram</th>
+                                        <th>Bakar&nbsp;%</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="recipeTableBody"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="note-strip">
+                            <div class="note">
+                                <strong>Stiltips</strong>
+                                <span id="styleNote">Välj en stil för att se rekommendationer.</span>
+                            </div>
+                            <div class="note">
+                                <strong>Tips & varningar</strong>
+                                <ul class="tips-list" id="tipsList"></ul>
+                            </div>
+                        </div>
+
+                        <div class="save-box" id="sparat">
+                            <strong>Spara recept</strong>
+                            <div class="save-row">
+                                <input id="saveName" type="text" maxlength="60" placeholder="Döp ditt recept, t.ex. Fredag 32 cm tipo 00" />
+                                <button class="btn" id="saveBtn" type="button">Spara recept</button>
+                            </div>
+                            <small style="color:var(--muted);">Recept sparas lokalt i din webbläsare.</small>
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="wrap">
+                <article class="panel reveal">
+                    <div class="panel-header">
+                        <h2 class="panel-title">Sparade recept</h2>
+                        <p class="panel-sub">Ladda ett sparat recept, eller ta bort det du inte längre behöver.</p>
+                    </div>
+                    <div class="saved-recipes">
+                        <div class="saved-list" id="savedList"></div>
+                    </div>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="wrap footer-box">
+            <div>
+                <strong>Sunkpizza</strong>
+                <div class="mini">Det Svenska fenomenet.</div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const pizzaStyles = {
+            swedish: {
+                label: "Svensk pizza",
+                hydration: 60,
+                salt: 2.2,
+                sugar: 1.8,
+                oil: 2.2,
+                yeastBase: 0.28,
+                thickness: {
+                    thin: 0.108,
+                    medium: 0.122,
+                    thick: 0.138
+                },
+                defaultFlour: "special",
+                defaultCount: 4,
+                defaultDiameter: 30,
+                defaultFermentation: 24,
+                defaultThickness: "medium",
+                note: "Svensk pizza är ofta tunn till medium, lätt att kavla och brukar må bra av lite socker och lite olja i degen."
+            },
+            newyork: {
+                label: "New York pizza",
+                hydration: 63,
+                salt: 2.4,
+                sugar: 1.5,
+                oil: 2.0,
+                yeastBase: 0.22,
+                thickness: {
+                    thin: 0.118,
+                    medium: 0.132,
+                    thick: 0.148
+                },
+                defaultFlour: "special",
+                defaultCount: 4,
+                defaultDiameter: 32,
+                defaultFermentation: 24,
+                defaultThickness: "medium",
+                note: "New York-stil gillar ofta en starkare deg med viss elasticitet, medelhydrering och lite fett för bra stretch och färg."
+            },
+            napoletan: {
+                label: "Napoletansk pizza",
+                hydration: 62,
+                salt: 2.8,
+                sugar: 0.0,
+                oil: 0.0,
+                yeastBase: 0.08,
+                thickness: {
+                    thin: 0.094,
+                    medium: 0.104,
+                    thick: 0.116
+                },
+                defaultFlour: "tipo00",
+                defaultCount: 4,
+                defaultDiameter: 30,
+                defaultFermentation: 24,
+                defaultThickness: "medium",
+                note: "Napoletansk deg är klassiskt enkel: mjöl, vatten, salt och lite jäst. Tipo 00 och medellång till lång jäsning passar oftast bäst."
+            },
+            chicagoThin: {
+                label: "Chicago thin crust",
+                hydration: 56,
+                salt: 2.0,
+                sugar: 1.2,
+                oil: 4.5,
+                yeastBase: 0.24,
+                thickness: {
+                    thin: 0.098,
+                    medium: 0.112,
+                    thick: 0.126
+                },
+                defaultFlour: "standard",
+                defaultCount: 4,
+                defaultDiameter: 32,
+                defaultFermentation: 18,
+                defaultThickness: "thin",
+                note: "Chicago thin crust är krispig och torrare än många andra stilar. Lägre hydrering och mer fett är normalt."
+            },
+            milanese: {
+                label: "Milanesisk pizza",
+                hydration: 58,
+                salt: 2.4,
+                sugar: 0.6,
+                oil: 1.2,
+                yeastBase: 0.12,
+                thickness: {
+                    thin: 0.088,
+                    medium: 0.098,
+                    thick: 0.110
+                },
+                defaultFlour: "tipo00",
+                defaultCount: 4,
+                defaultDiameter: 30,
+                defaultFermentation: 24,
+                defaultThickness: "thin",
+                note: "Milanesisk pizza är ofta tunn och krispig. För mycket vatten kan göra den svårare att få riktigt torr och frasig."
+            },
+            detroit: {
+                label: "Detroit style pizza",
+                hydration: 72,
+                salt: 2.6,
+                sugar: 0.8,
+                oil: 3.5,
+                yeastBase: 0.20,
+                thickness: {
+                    thin: 0.155,
+                    medium: 0.178,
+                    thick: 0.205
+                },
+                defaultFlour: "manitoba",
+                defaultCount: 2,
+                defaultDiameter: 30,
+                defaultFermentation: 24,
+                defaultThickness: "thick",
+                note: "Detroit style är luftig, oljad och betydligt tjockare. Hög hydrering och starkt mjöl fungerar ofta bäst."
+            }
+        };
+
+        const flours = {
+            standard: {
+                label: "Vanligt vetemjöl",
+                hydrationShift: -2,
+                strength: "low",
+                maxHydration: 62,
+                bestFor: ["swedish", "chicagoThin"],
+                note: "Vanligt vetemjöl tål oftast mindre vatten och kortare hantering innan degen blir slapp."
+            },
+            kärnvetemjöl: {
+                label: "Kärnvetemjöl",
+                hydrationShift: -1,
+                strength: "low-mid",
+                maxHydration: 64,
+                bestFor: ["swedish", "milanese"],
+                note: "Kärnvetemjöl passar ofta svensk pizza och tunnare degar, men brukar vilja ha måttlig hydrering."
+            },
+            special: {
+                label: "Vetemjöl special",
+                hydrationShift: 1,
+                strength: "mid",
+                maxHydration: 68,
+                bestFor: ["swedish", "newyork"],
+                note: "Vetemjöl special är allround och kan bära lite mer vatten än vanligt vetemjöl."
+            },
+            manitoba: {
+                label: "Manitoba mjöl",
+                hydrationShift: 2.5,
+                strength: "high",
+                maxHydration: 76,
+                bestFor: ["newyork", "detroit"],
+                note: "Manitoba är starkt och proteinrikt. Det brukar fungera bättre med högre hydrering och längre jäsning."
+            },
+            tipo00: {
+                label: "Tipo 00 mjöl",
+                hydrationShift: 1.5,
+                strength: "mid-high",
+                maxHydration: 72,
+                bestFor: ["napoletan", "milanese"],
+                note: "Tipo 00 är klassiskt till italienska stilar och brukar fungera fint vid medelhög till hög hydrering."
+            }
+        };
+
+        const styleSelect = document.getElementById("style");
+        const flourSelect = document.getElementById("flour");
+        const countInput = document.getElementById("count");
+        const diameterInput = document.getElementById("diameter");
+        const hydrationInput = document.getElementById("hydration");
+        const hydrationValue = document.getElementById("hydrationValue");
+        const fermentationInput = document.getElementById("fermentation");
+        const thicknessButtons = [...document.querySelectorAll(".seg-btn")];
+
+        const ballWeightEl = document.getElementById("ballWeight");
+        const totalDoughEl = document.getElementById("totalDough");
+        const hydrationStatEl = document.getElementById("hydrationStat");
+        const flourTotalEl = document.getElementById("flourTotal");
+        const recipeTableBody = document.getElementById("recipeTableBody");
+        const recipeSummary = document.getElementById("recipeSummary");
+        const styleNote = document.getElementById("styleNote");
+        const tipsList = document.getElementById("tipsList");
+        const formulaBox = document.getElementById("formulaBox");
+
+        const copyBtn = document.getElementById("copyBtn");
+        const resetBtn = document.getElementById("resetBtn");
+        const saveBtn = document.getElementById("saveBtn");
+        const saveNameInput = document.getElementById("saveName");
+        const savedList = document.getElementById("savedList");
+
+        let selectedThickness = "medium";
+        let currentRecipe = null;
+
+        function populateSelects() {
+            Object.entries(pizzaStyles).forEach(([value, item]) => {
+                const opt = document.createElement("option");
+                opt.value = value;
+                opt.textContent = item.label;
+                styleSelect.appendChild(opt);
+            });
+
+            Object.entries(flours).forEach(([value, item]) => {
+                const opt = document.createElement("option");
+                opt.value = value;
+                opt.textContent = item.label;
+                flourSelect.appendChild(opt);
+            });
+        }
+
+        function round(value, decimals = 1) {
+            const factor = Math.pow(10, decimals);
+            return Math.round(value * factor) / factor;
+        }
+
+        function formatGram(value) {
+            if (value < 10) return `${round(value, 1)} g`;
+            return `${Math.round(value)} g`;
+        }
+
+        function getYeastPercent(hours, styleYeastBase) {
+            const safeHours = Math.max(4, Math.min(96, Number(hours) || 24));
+            const factor = Math.sqrt(24 / safeHours);
+            const yeast = styleYeastBase * factor;
+            return Math.max(0.03, round(yeast, 3));
+        }
+
+        function getRecommendedHydration(styleKey, flourKey) {
+            const style = pizzaStyles[styleKey];
+            const flour = flours[flourKey];
+            return round(style.hydration + flour.hydrationShift, 1);
+        }
+
+        function setThicknessButton(value) {
+            selectedThickness = value;
+            thicknessButtons.forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.thickness === value);
+            });
+        }
+
+        function applyStyleDefaults(styleKey) {
+            const style = pizzaStyles[styleKey];
+            styleSelect.value = styleKey;
+            flourSelect.value = style.defaultFlour;
+            countInput.value = style.defaultCount;
+            diameterInput.value = style.defaultDiameter;
+            fermentationInput.value = style.defaultFermentation;
+            setThicknessButton(style.defaultThickness);
+            const hydration = getRecommendedHydration(styleKey, style.defaultFlour);
+            hydrationInput.value = hydration;
+            hydrationValue.textContent = `${hydration}%`;
+        }
+
+        function collectTips(styleKey, flourKey, hydration, hours, thickness) {
+            const style = pizzaStyles[styleKey];
+            const flour = flours[flourKey];
+            const tips = [];
+
+            tips.push(`<strong>Mjöl:</strong> ${flour.note}`);
+            tips.push(`<strong>Stil:</strong> ${style.note}`);
+
+            if (!flour.bestFor.includes(styleKey)) {
+                tips.push(`<strong class="status-warn">Passform:</strong> ${flour.label} är inte det mest typiska valet för ${style.label.toLowerCase()}. Det kan fungera, men du kan få annan textur än väntat.`);
+            }
+
+            if (hydration > flour.maxHydration + 1) {
+                tips.push(`<strong class="status-bad">Varning:</strong> Hydreringen är hög i förhållande till ${flour.label}. Degen riskerar att bli kladdig, svår att forma och tappa struktur.`);
+            } else if (hydration > flour.maxHydration - 1) {
+                tips.push(`<strong class="status-warn">Obs:</strong> Du ligger nära mjölets övre bekväma hydrering. Jobba med vila, vikningar och mjölade händer.`);
+            }
+
+            if (flour.strength === "high" && hydration < 60) {
+                tips.push(`<strong class="status-warn">Tips:</strong> Manitoba brukar komma mer till sin rätt med lite högre hydrering. Annars kan degen upplevas seg och onödigt tät.`);
+            }
+
+            if ((flourKey === "standard" || flourKey === "kärnvetemjöl") && hydration >= 65) {
+                tips.push(`<strong class="status-bad">Varning:</strong> Svagare mjöl tillsammans med hög hydrering blir ofta svårt att hantera utan mycket erfarenhet.`);
+            }
+
+            if (styleKey === "napoletan" && flourKey !== "tipo00" && flourKey !== "special") {
+                tips.push(`<strong class="status-warn">Tips:</strong> För napoletansk pizza är tipo 00 eller ett starkare vetemjöl ofta lättare att lyckas med.`);
+            }
+
+            if (styleKey === "detroit" && thickness !== "thick") {
+                tips.push(`<strong class="status-warn">Tips:</strong> Detroit style brukar bli bäst som tjock deg. Tunn inställning ger en mindre typisk slutprodukt.`);
+            }
+
+            if (styleKey === "milanese" && hydration > 62) {
+                tips.push(`<strong class="status-warn">Tips:</strong> Milanesisk pizza brukar må bättre av lite lägre hydrering för att bli riktigt krispig.`);
+            }
+
+            if (styleKey === "chicagoThin" && hydration > 60) {
+                tips.push(`<strong class="status-warn">Tips:</strong> Chicago thin crust blir oftast bättre med lägre hydrering än du valt nu.`);
+            }
+
+            if (styleKey === "swedish" && thickness === "thick" && hydration < 60) {
+                tips.push(`<strong class="status-warn">Tips:</strong> Tjock svensk pizza med låg hydrering kan bli kompakt. Testa lite mer vatten om du vill ha mjukare resultat.`);
+            }
+
+            if (thickness === "thick" && hydration < 60) {
+                tips.push(`<strong class="status-warn">Tips:</strong> Tjockare pizzor mår ofta bra av något högre hydrering för att undvika torr och tung deg.`);
+            }
+
+            if (thickness === "thin" && hydration > 68) {
+                tips.push(`<strong class="status-warn">Tips:</strong> Tunn pizza med mycket hög hydrering kan bli svår att öppna tunt utan att fastna eller riva sig.`);
+            }
+
+            if (hours <= 8) {
+                tips.push(`<strong class="status-warn">Jäsning:</strong> Kort jäsning kräver mer jäst och ger ofta mindre smakdjup. Räkna med lite mindre komplex deg.`);
+            }
+
+            if (hours >= 48 && flour.strength === "low") {
+                tips.push(`<strong class="status-warn">Jäsning:</strong> Lång jäsning med svagare mjöl kan göra att degen blir slapp och svår att hålla samman.`);
+            }
+
+            if (hours >= 48 && styleKey === "detroit") {
+                tips.push(`<strong class="status-good">Bra val:</strong> Lång jäsning kan fungera mycket fint för Detroit style och ge bättre smak och luftighet.`);
+            }
+
+            if (hydration < 55) {
+                tips.push(`<strong class="status-warn">Hydrering:</strong> Väldigt låg hydrering ger lättare hantering men risk för torr, tät deg.`);
+            }
+
+            if (hydration >= 72 && flour.strength !== "high" && flourKey !== "tipo00") {
+                tips.push(`<strong class="status-bad">Varning:</strong> Så här hög hydrering brukar kräva starkare mjöl eller mycket god teknik.`);
+            }
+
+            tips.push(`<strong>Praktiskt tips:</strong> Om degen känns för spänd, låt den vila 15–20 minuter innan du formar pizzan.`);
+            return tips;
+        }
+
+        function calculate() {
+            const styleKey = styleSelect.value;
+            const flourKey = flourSelect.value;
+            const style = pizzaStyles[styleKey];
+            const flour = flours[flourKey];
+
+            const count = Math.max(1, Math.min(24, parseInt(countInput.value) || 1));
+            const diameter = Math.max(18, Math.min(50, parseInt(diameterInput.value) || 30));
+            const hydration = Math.max(50, Math.min(80, parseFloat(hydrationInput.value) || style.hydration));
+            const hours = Math.max(4, Math.min(96, parseInt(fermentationInput.value) || 24));
+            const area = Math.PI * Math.pow(diameter / 2, 2);
+            const doughPerPizza = area * style.thickness[selectedThickness];
+            const targetTotalDough = doughPerPizza * count;
+
+            const saltPct = style.salt;
+            const sugarPct = style.sugar;
+            const oilPct = style.oil;
+            const yeastPct = getYeastPercent(hours, style.yeastBase);
+
+            const totalPct = 100 + hydration + saltPct + sugarPct + oilPct + yeastPct;
+            const flourWeight = targetTotalDough / (totalPct / 100);
+            const waterWeight = flourWeight * hydration / 100;
+            const yeastWeight = flourWeight * yeastPct / 100;
+            const saltWeight = flourWeight * saltPct / 100;
+            const sugarWeight = flourWeight * sugarPct / 100;
+            const oilWeight = flourWeight * oilPct / 100;
+            const actualTotal = flourWeight + waterWeight + yeastWeight + saltWeight + sugarWeight + oilWeight;
+            const ballWeight = actualTotal / count;
+
+            const rows = [{
+                    name: flour.label,
+                    grams: flourWeight,
+                    pct: 100
+                },
+                {
+                    name: "Vatten",
+                    grams: waterWeight,
+                    pct: hydration
+                },
+                {
+                    name: "Jäst",
+                    grams: yeastWeight,
+                    pct: yeastPct
+                },
+                {
+                    name: "Salt",
+                    grams: saltWeight,
+                    pct: saltPct
+                }
+            ];
+            if (sugarWeight > 0.05) rows.push({
+                name: "Socker",
+                grams: sugarWeight,
+                pct: sugarPct
+            });
+            if (oilWeight > 0.05) rows.push({
+                name: "Olivolja",
+                grams: oilWeight,
+                pct: oilPct
+            });
+
+            ballWeightEl.textContent = formatGram(ballWeight);
+            totalDoughEl.textContent = formatGram(actualTotal);
+            hydrationStatEl.textContent = `${round(hydration,1)}%`;
+            flourTotalEl.textContent = formatGram(flourWeight);
+
+            recipeSummary.textContent = `${style.label}, ${count} st pizzor á ${diameter} cm, ${selectedThickness === "thin" ? "tunn" : selectedThickness === "medium" ? "medium" : "tjock"} deg, ${hours} h jäsning.`;
+            styleNote.textContent = style.note;
+
+            formulaBox.textContent =
+                `Area per pizza = π × (${diameter}/2)² = ${round(area,0)} cm² · ` +
+                `degvikt per pizza ≈ ${round(doughPerPizza,0)} g · ` +
+                `total deg ≈ ${round(actualTotal,0)} g · ` +
+                `degboll ≈ ${round(ballWeight,0)} g`;
+
+            recipeTableBody.innerHTML = rows.map(row => `
+        <tr>
+          <td class="ingredient">${row.name}</td>
+          <td>${formatGram(row.grams)}</td>
+          <td>${round(row.pct, 2)}%</td>
+        </tr>
+      `).join("");
+
+            const tips = collectTips(styleKey, flourKey, hydration, hours, selectedThickness);
+            tipsList.innerHTML = tips.map(t => `<li>${t}</li>`).join("");
+
+            currentRecipe = {
+                name: saveNameInput.value.trim() || `${style.label} ${diameter} cm`,
+                styleKey,
+                flourKey,
+                count,
+                diameter,
+                hydration,
+                fermentation: hours,
+                thickness: selectedThickness,
+                summary: recipeSummary.textContent,
+                ballWeight: formatGram(ballWeight),
+                totalDough: formatGram(actualTotal),
+                rows,
+                createdAt: new Date().toISOString()
+            };
+
+            copyBtn.dataset.copy = [
+                `Sunkpizza — ${style.label}`,
+                `${count} pizzor × ${diameter} cm`,
+                `Tjocklek: ${selectedThickness}`,
+                `Hydrering: ${round(hydration,1)}%`,
+                `Jäsning: ${hours} h`,
+                `Degboll: ${formatGram(ballWeight)}`,
+                `Total deg: ${formatGram(actualTotal)}`,
+                "",
+                ...rows.map(r => `${r.name}: ${formatGram(r.grams)} (${round(r.pct,2)}%)`)
+            ].join("\n");
+        }
+
+        function resetCurrentStyle() {
+            applyStyleDefaults(styleSelect.value);
+            saveNameInput.value = "";
+            calculate();
+        }
+
+        function getSavedRecipes() {
+            try {
+                return JSON.parse(localStorage.getItem("sunkpizzaRecipes") || "[]");
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function setSavedRecipes(recipes) {
+            localStorage.setItem("sunkpizzaRecipes", JSON.stringify(recipes));
+        }
+
+        function saveRecipe() {
+            if (!currentRecipe) return;
+            const recipes = getSavedRecipes();
+            const customName = saveNameInput.value.trim();
+            const recipeToSave = {
+                ...currentRecipe,
+                id: crypto.randomUUID ? crypto.randomUUID() : `sp-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+                name: customName || currentRecipe.name
+            };
+            recipes.unshift(recipeToSave);
+            setSavedRecipes(recipes);
+            saveNameInput.value = "";
+            renderSavedRecipes();
+
+            const original = saveBtn.textContent;
+            saveBtn.textContent = "Sparat!";
+            setTimeout(() => saveBtn.textContent = original, 1200);
+        }
+
+        function loadRecipe(id) {
+            const recipes = getSavedRecipes();
+            const recipe = recipes.find(r => r.id === id);
+            if (!recipe) return;
+
+            styleSelect.value = recipe.styleKey;
+            flourSelect.value = recipe.flourKey;
+            countInput.value = recipe.count;
+            diameterInput.value = recipe.diameter;
+            hydrationInput.value = recipe.hydration;
+            hydrationValue.textContent = `${recipe.hydration}%`;
+            fermentationInput.value = recipe.fermentation;
+            setThicknessButton(recipe.thickness);
+            saveNameInput.value = recipe.name || "";
+            calculate();
+            window.scrollTo({
+                top: document.getElementById("kalkylator").offsetTop - 80,
+                behavior: "smooth"
+            });
+        }
+
+        function deleteRecipe(id) {
+            const recipes = getSavedRecipes().filter(r => r.id !== id);
+            setSavedRecipes(recipes);
+            renderSavedRecipes();
+        }
+
+        function renderSavedRecipes() {
+            const recipes = getSavedRecipes();
+            if (!recipes.length) {
+                savedList.innerHTML = `
+          <div class="note">
+            <strong>Inga sparade recept ännu</strong>
+            Spara ett recept du är nöjd med så dyker det upp här.
+          </div>
+        `;
+                return;
+            }
+
+            savedList.innerHTML = recipes.map(recipe => `
+        <article class="saved-item">
+          <div>
+            <h3>${escapeHtml(recipe.name || "Namnlöst recept")}</h3>
+            <div class="saved-meta">${escapeHtml(recipe.summary || "")}</div>
+            <div class="saved-meta">Degboll: ${escapeHtml(recipe.ballWeight || "-")} · Total deg: ${escapeHtml(recipe.totalDough || "-")}</div>
+          </div>
+          <div class="saved-actions">
+            <button class="mini-btn" data-load="${recipe.id}" type="button">Ladda</button>
+            <button class="mini-btn secondary" data-delete="${recipe.id}" type="button">Ta bort</button>
+          </div>
+        </article>
+      `).join("");
+
+            savedList.querySelectorAll("[data-load]").forEach(btn => {
+                btn.addEventListener("click", () => loadRecipe(btn.dataset.load));
+            });
+
+            savedList.querySelectorAll("[data-delete]").forEach(btn => {
+                btn.addEventListener("click", () => deleteRecipe(btn.dataset.delete));
+            });
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+
+        styleSelect.addEventListener("change", () => {
+            applyStyleDefaults(styleSelect.value);
+            calculate();
+        });
+
+        flourSelect.addEventListener("change", () => {
+            const recommended = getRecommendedHydration(styleSelect.value, flourSelect.value);
+            hydrationInput.value = recommended;
+            hydrationValue.textContent = `${recommended}%`;
+            calculate();
+        });
+
+        [countInput, diameterInput, fermentationInput].forEach(el => {
+            el.addEventListener("input", calculate);
+        });
+
+        hydrationInput.addEventListener("input", () => {
+            hydrationValue.textContent = `${hydrationInput.value}%`;
+            calculate();
+        });
+
+        thicknessButtons.forEach(btn => {
+            btn.addEventListener("click", () => {
+                setThicknessButton(btn.dataset.thickness);
+                calculate();
+            });
+        });
+
+        resetBtn.addEventListener("click", resetCurrentStyle);
+
+        copyBtn.addEventListener("click", async () => {
+            const text = copyBtn.dataset.copy || "";
+            try {
+                await navigator.clipboard.writeText(text);
+                const original = copyBtn.textContent;
+                copyBtn.textContent = "Kopierat!";
+                setTimeout(() => copyBtn.textContent = original, 1200);
+            } catch (e) {
+                alert("Kunde inte kopiera receptet automatiskt.");
+            }
+        });
+
+        saveBtn.addEventListener("click", saveRecipe);
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add("visible");
+                }
+            });
+        }, {
+            threshold: 0.15
+        });
+
+        document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
+
+        populateSelects();
+        applyStyleDefaults("swedish");
+        calculate();
+        renderSavedRecipes();
+    </script>
+</body>
+
+</html>
